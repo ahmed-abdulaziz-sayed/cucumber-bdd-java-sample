@@ -4,12 +4,12 @@
 
 Gherkin feature files with Cucumber-JVM step definitions. Two targets: public demo REST APIs ([restful-booker](https://restful-booker.herokuapp.com/apidoc/index.html), [JSONPlaceholder](https://jsonplaceholder.typicode.com)) and the demo shop [saucedemo.com](https://www.saucedemo.com) in the browser.
 
-## What it covers
+## What it covers (25 scenarios, 3 tagged `@smoke`)
 | Feature file | Tag | What it checks |
 |---|---|---|
-| `booking_api.feature` | `@api` | create, update and delete a booking, read it back |
-| `posts_api.feature` | `@api` | fetch a post, scenario outline for missing ids (404) |
-| `shop_login.feature` | `@ui` | valid login, locked-out user error, three invalid-credential cases from an example table |
+| `booking_api.feature` | `@api` | create and read back a booking, scenario outline creating three bookings from an example table, update one field, full update (PUT) replacing the booking, delete then 404, delete without a token refused (403), unknown booking (404) |
+| `posts_api.feature` | `@api` | fetch a post with a title and body, scenario outline for missing ids (404), scenario outline for a post's comments, users endpoint lists ten users |
+| `shop_login.feature` | `@ui` | valid login, logout back to the login page, locked-out user error, invalid-credential outline including empty fields, product list refused without a session, cart badge updates after adding a product |
 
 ## Structure
 ```
