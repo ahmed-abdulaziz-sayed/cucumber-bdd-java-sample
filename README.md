@@ -9,24 +9,34 @@ Gherkin feature files with Cucumber-JVM step definitions. Two targets: public de
 |---|---|---|
 | `booking_api.feature` | `@api` | create, update and delete a booking, read it back |
 | `posts_api.feature` | `@api` | fetch a post, scenario outline for missing ids (404) |
-| `shop_login.feature` | `@ui` | valid login, locked-out user error |
+| `shop_login.feature` | `@ui` | valid login, locked-out user error, three invalid-credential cases from an example table |
 
 ## Structure
 ```
 src/test/resources/features/     Gherkin scenarios (business wording only)
-src/test/java/demo/steps/        step definitions: BookingSteps (REST Assured), UiSteps (Selenium), Hooks
-src/test/java/demo/RunCucumberTest.java   JUnit Platform suite entry point
-pom.xml                          Cucumber 7, JUnit 5, REST Assured, Selenium
+src/test/resources/testng-*.xml  TestNG suites: smoke (@smoke) and regression (everything except @wip)
+src/test/java/demo/steps/        step definitions: BookingSteps (REST Assured), UiSteps (Selenium)
+src/test/java/demo/steps/        ApiContext, UiContext (per-scenario state), Hooks (cleanup, failure evidence)
+src/test/java/demo/              AbstractRunner (parallel data provider), SmokeRunner, RegressionRunner
+pom.xml                          Cucumber 7, TestNG 7, PicoContainer, Allure, REST Assured, Selenium
 ```
+
+## How it runs
+- Cucumber runs through TestNG: `AbstractRunner extends AbstractTestNGCucumberTests` and overrides `scenarios()` with `@DataProvider(parallel = true)`, so every scenario is a TestNG test and scenarios run in parallel (3 threads, set in the suite xml).
+- State is not static. Cucumber PicoContainer creates `ApiContext` and `UiContext` per scenario, so each scenario gets its own browser and its own response, which is what makes parallel runs safe.
+- Scenario outlines drive the negative login cases and the missing-post cases from example tables.
+- On failure the `Hooks` class attaches the last API response (status and body) or a browser screenshot to the Cucumber and Allure reports, and saves screenshots to `target/screenshots/`.
 
 ## Run it
 Needs JDK 11+, Maven 3.8+ and Google Chrome for the `@ui` scenarios.
 ```bash
-mvn test                              # everything
-mvn test -Dcucumber.filter.tags="@smoke"
-mvn test -Dcucumber.filter.tags="@api"
+mvn test                                                       # regression suite
+mvn test -DsuiteXmlFile=src/test/resources/testng-smoke.xml    # smoke suite
 ```
-HTML report: `target/cucumber-report.html`.
+Reports: `target/cucumber-report.html`, and Allure results in `target/allure-results/` (open with `allure serve target/allure-results` if you have the Allure CLI).
+
+## CI
+GitHub Actions runs the smoke suite, then the regression suite, and uploads the Cucumber HTML report, Allure results and any failure screenshots as an artifact.
 
 ## Design notes
 - Feature files say what happens, step definitions say how. Steps are reused across scenarios.
