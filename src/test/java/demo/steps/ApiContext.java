@@ -2,14 +2,9 @@ package demo.steps;
 
 import io.restassured.response.Response;
 
-/** State shared between steps of one scenario (reset before each API scenario in Hooks). */
+/** State shared between the steps of ONE scenario. Cucumber's PicoContainer creates a new instance per scenario, so parallel runs do not interfere. */
 public class ApiContext {
-    public static String token;
-    public static Response lastResponse;
-    public static Integer bookingId;
-
-    public static void reset() {
-        lastResponse = null;
-        bookingId = null;
-    }
+    public String token;
+    public Response lastResponse;
+    public Integer bookingId;
 }
