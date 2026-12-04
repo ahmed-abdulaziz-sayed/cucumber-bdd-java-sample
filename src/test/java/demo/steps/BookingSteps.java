@@ -102,6 +102,65 @@ public class BookingSteps {
                 .then().statusCode(status);
     }
 
+    @When("I replace the booking with {string} {string} at a total price of {int}")
+    public void replaceBooking(String first, String last, int price) {
+        ctx.lastResponse = RestAssured.given()
+                .baseUri(BOOKER).header("Content-Type", "application/json").header("Accept", "application/json")
+                .header("Cookie", "token=" + ctx.token)
+                .body(bookingBody(first, last, price))
+                .put("/booking/" + ctx.bookingId);
+        if (ctx.lastResponse.statusCode() == 200) {
+            ctx.bookingId = ctx.lastResponse.path("bookingid") == null
+                    ? ctx.bookingId
+                    : ctx.lastResponse.path("bookingid");
+        }
+    }
+
+    @When("I try to delete the booking without a token")
+    public void deleteWithoutToken() {
+        ctx.lastResponse = RestAssured.given()
+                .baseUri(BOOKER)
+                .delete("/booking/" + ctx.bookingId);
+    }
+
+    @When("I request booking {int}")
+    public void requestBooking(int id) {
+        ctx.lastResponse = RestAssured.given().baseUri(BOOKER).header("Accept", "application/json")
+                .get("/booking/" + id);
+    }
+
+    @Then("the booking's total price is {int}")
+    public void totalPriceIs(int price) {
+        RestAssured.given().baseUri(BOOKER).header("Accept", "application/json")
+                .get("/booking/" + ctx.bookingId)
+                .then().statusCode(200).body("totalprice", equalTo(price));
+    }
+
+    @Then("the post has a non-empty body")
+    public void postHasBody() {
+        assertThat(ctx.lastResponse.path("body"), is(not(emptyOrNullString())));
+    }
+
+    @When("I request the comments of post {int}")
+    public void requestComments(int postId) {
+        ctx.lastResponse = RestAssured.given().baseUri(POSTS).queryParam("postId", postId).get("/comments");
+    }
+
+    @Then("there are {int} comments")
+    public void commentCount(int expected) {
+        assertThat(ctx.lastResponse.path("size()"), is(expected));
+    }
+
+    @When("I request all users")
+    public void requestUsers() {
+        ctx.lastResponse = RestAssured.given().baseUri(POSTS).get("/users");
+    }
+
+    @Then("there are {int} users")
+    public void userCount(int expected) {
+        assertThat(ctx.lastResponse.path("size()"), is(expected));
+    }
+
     @When("I request post {int}")
     public void requestPost(int id) {
         ctx.lastResponse = RestAssured.given().baseUri(POSTS).get("/posts/" + id);
